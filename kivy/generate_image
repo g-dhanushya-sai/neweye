@@ -1,0 +1,124 @@
+# This section contains the image generation utility functions
+from PIL import Image, ImageDraw, ImageFont
+import math # Import math for rounding
+import os 
+
+
+
+def generate_text_images(words, sizes, font_filename, output_directory, language_name=""):
+    """
+    Generates PNG images of text with specified font sizes using the given font.
+    Images are saved to the specified output directory.
+
+    Args:
+        words (list): A list of text strings to be rendered.
+        sizes (list): A list of font sizes corresponding to each text string.
+                      The length of 'words' and 'sizes' must be the same.
+        font_filename (str): The filename of the TrueType font to use (e.g., "times.ttf").
+        output_directory (str): The directory where the images will be saved.
+        language_name (str): Optional. A name for the language, used in print statements.
+    """
+    assert len(words) == len(sizes), "The number of words and sizes must match."
+
+    padding = 20  # Add padding around the text
+
+    # Create the output directory if it doesn't exist
+    os.makedirs(output_directory, exist_ok=True)
+
+    # Test if the font can be loaded initially
+    try:
+        ImageFont.truetype(font_filename, 1) # Test with a dummy size
+    except IOError:
+        print(f"Could not load '{font_filename}'. Using default font for image generation.")
+        # If the specified font is not found, subsequent font loading will use default.
+
+    for idx, (word, current_size) in enumerate(zip(words, sizes), start=1):
+        try:
+            font = ImageFont.truetype(font_filename, current_size)
+        except IOError:
+            font = ImageFont.load_default()
+            print(f"Could not load '{font_filename}' for size {current_size}. Using default font.")
+
+        # Text will always be fully opaque (alpha = 255)
+        alpha_255 = 255
+
+        # Get bounding box of the text
+        bbox = font.getbbox(word)
+        text_width = bbox[2] - bbox[0]
+        text_height = bbox[3] - bbox[1]
+
+        # Adjust dimensions for padding
+        padded_width = text_width + 2 * padding
+        padded_height = text_height + 2 * padding
+
+        # Create image with transparent background for text
+        text_img = Image.new("RGBA", (padded_width, padded_height), (255, 255, 255, 0))
+        draw = ImageDraw.Draw(text_img)
+        # Draw text with black color and full opacity
+        draw.text((padding - bbox[0], padding - bbox[1]), word, font=font, fill=(0, 0, 0, alpha_255))
+
+        # Paste onto white background (same size as padded image)
+        final_image = Image.new("RGBA", (padded_width, padded_height), (255, 255, 255, 255))
+        final_image.paste(text_img, (0, 0), text_img)
+
+        # Save with indexed filename inside the specified directory
+        filename = os.path.join(output_directory, f"image_{idx}.png")
+        final_image.save(filename)
+        print(f"Saved {filename} with size {current_size} using {font_filename if font_filename else 'default font'}")
+
+if __name__ == "__main__":
+    # N values for eye chart Snellen equivalents
+    n_values = [36, 18, 12, 10, 8, 6]
+
+    # For standalone image generation, getting the system's exact DPI automatically
+    # without a GUI framework (like Kivy, PyQt, Tkinter) is complex and platform-dependent.
+    # Therefore, we use an assumed DPI here.
+    # Adjust this 'assumed_dpi' to match the DPI of the display where these images will be shown
+    # for accurate sizing. Common desktop DPIs are 96 or 120. Mobile devices vary greatly.
+    assumed_dpi = 144
+    
+    # Calculate sizes based on the formula: Pixels = N × (DPI / 72)
+    sizes_for_images = [math.ceil(n * (assumed_dpi / 72.0)) for n in n_values]
+    
+    # --- English Words ---
+    english_words = ["bharat", "anand", "pooja", "ahmed", "netaji", "nagpur"]
+    print(f"\n--- Generating English images ---")
+    print(f"Words: {english_words}")
+    print(f"Calculated font sizes (pixels): {sizes_for_images}")
+    generate_text_images(english_words, sizes_for_images, "times.ttf", "nv_english", "English")
+
+    # --- Tamil Words ---
+    # Transliterated Tamil words for demonstration
+    tamil_words = ["பரத்", "ஆனந்த்", "பூஜா", "அஹ்மத்", "நிர்மல்", "நாக்பூர்"]
+
+    print(f"\n--- Generating Tamil images ---")
+    try:
+        print(f"Words: {tamil_words}")
+    except UnicodeEncodeError:
+        print("Words (Tamil): Cannot display Tamil characters in this console encoding. Images will still be generated correctly.")
+    print(f"Calculated font sizes (pixels): {sizes_for_images}")
+    # Assuming NotoSansTamil-Regular.ttf is available in a 'fonts/' directory
+    generate_text_images(tamil_words, sizes_for_images, "fonts/NotoSansTamil-Regular.ttf", "nv_tamil", "Tamil")
+
+    # --- Hindi Words ---
+    hindi_words = ["भारत", "आनंद", "पूजा", "अहमद", "नेताजी", "नागपुर"]
+    print(f"\n--- Generating Hindi images ---")
+    try:
+        print(f"Words: {hindi_words}")
+    except UnicodeEncodeError:
+        print("Words (Hindi): Cannot display Hindi characters in this console encoding. Images will still be generated correctly.")
+    print(f"Calculated font sizes (pixels): {sizes_for_images}")
+    # Assuming NotoSansDevanagari-Regular.ttf is available in a 'fonts/' directory
+    generate_text_images(hindi_words, sizes_for_images, "fonts/NotoSansDevanagari-Regular.ttf", "nv_hindi", "Hindi")
+
+    # --- Telugu Words ---
+    telugu_words = ["భారత్", "ఆనంద్", "పూజ", "అహ్మద్", "నేతాజీ", "నాగపూర్"]
+    print(f"\n--- Generating Telugu images ---")
+    try:
+        print(f"Words: {telugu_words}")
+    except UnicodeEncodeError:
+        print("Words (Telugu): Cannot display Telugu characters in this console encoding. Images will still be generated correctly.")
+    print(f"Calculated font sizes (pixels): {sizes_for_images}")
+    # Assuming NotoSansTelugu-Regular.ttf is available in a 'fonts/' directory
+    generate_text_images(telugu_words, sizes_for_images, "fonts/NotoSansTelugu-Regular.ttf", "nv_telugu", "Telugu")
+
